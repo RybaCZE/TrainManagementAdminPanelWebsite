@@ -1,0 +1,118 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { adminService } from '$lib/services/adminService';
+	import { authService } from '$lib/services/authService';
+	import Loading from '$lib/components/Loading.svelte';
+
+	let wagons: any[] = $state([]);
+	let loading = $state(true);
+	let error: string | null = $state(null);
+	let showDeleteConfirm = $state(false);
+	let wagonToDelete: any = $state(null);
+
+	onMount(async () => {
+		if (!authService.isAuthenticated()) {
+			goto('/login');
+			return;
+		}
+		await loadWagons();
+	});
+
+	async function loadWagons() {
+		loading = true;
+		try {
+			// Fetch only unassigned wagons (templates)
+			wagons = (await adminService.getWagons(true)) || [];
+		} catch (err) {
+			error = err instanceof Error ? err.message : String(err);
+		} finally {
+			loading = false;
+		}
+	}
+
+	async function confirmDelete() {
+		if (!wagonToDelete) return;
+		try {
+			await adminService.deleteWagon(wagonToDelete.id);
+			showDeleteConfirm = false;
+			wagonToDelete = null;
+			await loadWagons();
+		} catch (err) {
+			alert('Chyba: ' + (err instanceof Error ? err.message : String(err)));
+		}
+	}
+</script>
+
+<div class="container mx-auto p-6">
+	<div class="bg-[#1a1a1a] rounded-lg border border-[#2a2a2a] p-6">
+		<div class="flex justify-between items-center mb-4">
+			<h2 class="text-lg font-semibold text-gray-200">Šablony vagónů</h2>
+			<a
+				href="/wagons/create"
+				class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm font-medium transition-colors"
+				>Nová šablona</a
+			>
+		</div>
+
+		{#if loading}
+			<Loading lines={3} label="Načítání šablon..." />
+		{:else if error}
+			<div class="bg-red-900/30 border border-red-800 rounded p-3 text-red-400 text-sm">
+				Chyba: {error}
+			</div>
+		{:else if wagons.length === 0}
+			<p class="text-gray-500 text-sm py-8 text-center">Žádné šablony.</p>
+		{:else}
+			<div class="divide-y divide-[#2a2a2a]">
+				{#each wagons as wagon}
+					<div class="py-3 flex justify-between items-center">
+						<div>
+							<div class="font-medium text-sm text-gray-200">{wagon.name}</div>
+							<div class="text-xs text-gray-500">
+								{wagon.gridRows}×{wagon.gridColumns} mřížka · {wagon.seatCount} sedadel
+							</div>
+						</div>
+						<div class="flex gap-3">
+							<a
+								href="/wagons/{wagon.id}/edit"
+								class="text-blue-400 hover:text-blue-300 text-xs font-medium">Upravit</a
+							>
+							<button
+								onclick={() => {
+									wagonToDelete = wagon;
+									showDeleteConfirm = true;
+								}}
+								class="text-red-400 hover:text-red-300 text-xs font-medium">Smazat</button
+							>
+						</div>
+					</div>
+				{/each}
+			</div>
+		{/if}
+	</div>
+</div>
+
+{#if showDeleteConfirm && wagonToDelete}
+	<div class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+		<div class="bg-[#1a1a1a] rounded-lg border border-[#2a2a2a] p-6 max-w-sm w-full">
+			<h2 class="text-lg font-semibold mb-2 text-gray-200">Smazat vagón?</h2>
+			<p class="text-sm text-gray-400 mb-4">#{wagonToDelete.number} – {wagonToDelete.name}</p>
+			<div class="flex gap-2">
+				<button
+					onclick={confirmDelete}
+					class="flex-1 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded text-sm font-medium transition-colors"
+					>Ano, smazat</button
+				>
+				<button
+					onclick={() => {
+						showDeleteConfirm = false;
+						wagonToDelete = null;
+					}}
+					class="flex-1 border border-[#333] text-gray-300 px-4 py-2 rounded text-sm font-medium hover:bg-[#222] transition-colors"
+					>Ne</button
+				>
+			</div>
+		</div>
+	</div>
+{/if}
