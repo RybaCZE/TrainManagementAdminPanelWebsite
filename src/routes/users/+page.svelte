@@ -34,9 +34,15 @@
 
 	onMount(async () => {
 		if (!authService.isAuthenticated()) {
-			goto('/login');
+			await goto('/login');
 			return;
 		}
+
+		if (!authService.isAdmin()) {
+			await goto('/');
+			return;
+		}
+
 		await loadUsers();
 	});
 
