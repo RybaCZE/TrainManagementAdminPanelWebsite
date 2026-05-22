@@ -1,10 +1,22 @@
 import { apiClient } from './api';
 
+let stationsMap: { [key: number]: string } = {};
+
+async function loadStations() {
+	try {
+		const stations = await apiClient.get('/Stations');
+		stationsMap = Object.fromEntries(stations.map((s: any) => [s.id, s.name]));
+	} catch (err) {
+		console.error('Failed to load stations:', err);
+	}
+}
+
 function getStationName(stop: any): string {
 	if (!stop) return '';
 	if (stop.station?.name) return stop.station.name;
 	if (stop.stationName) return stop.stationName;
-	if (typeof stop.station === 'string') return stop.station;
+	if (typeof stop.station === 'string' && stop.station) return stop.station;
+	if (stop.stationId) return stationsMap[stop.stationId] || '';
 	return '';
 }
 
@@ -34,13 +46,32 @@ function normalizeTrip(trip: any): any {
 }
 
 export const tripService = {
-	getTrips: async () => {
-		const trips = await apiClient.get('/Trips');
+	loadStations,
+	getTrips: async (date?: string) => {
+		const params = new URLSearchParams();
+		if (date) {
+			params.append('date', new Date(date).toISOString());
+		}
+		const trips = await apiClient.get(`/Trips?${params}`);
+		return (trips || []).map(normalizeTrip);
+	},
+
+	getArchivedTrips: async (date?: string) => {
+		const params = new URLSearchParams();
+		if (date) {
+			const selectedDate = new Date(date).toISOString().split('T')[0];
+			params.append('from', selectedDate);
+			params.append('to', selectedDate);
+		}
+		const trips = await apiClient.get(`/Admin/trips/archive?${params}`);
 		return (trips || []).map(normalizeTrip);
 	},
 
 	getRawTrip: async (id: number) => {
 		return await apiClient.get(`/Trips/${id}`);
+	},
+	getArchivedRawTrip: async (id: number) => {
+		return await apiClient.get(`/Admin/Trips/archive/${id}`);
 	},
 
 	getTripById: async (id: number) => {

@@ -7,7 +7,7 @@
 
 	let { children } = $props();
 	let ready = $state(false);
-	let isAdmin = false;
+	let isAdmin = $state(false);
 
 	onMount(() => {
 		const isLoginPage = $page.url.pathname === '/login';
@@ -65,23 +65,15 @@
 		</nav>
 		<nav>
 			<div class="flex flex-wrap gap-3 mb-6 container mx-auto px-6 py-4">
-				<a href="/trips/create" class={getNavClass('/trips/create')}> Nový Spoj </a>
+				<a href="/" class={getNavClass('/')}>Existujcí Spoje </a>
 				<a href="/trains" class={getNavClass('/trains')}> Vlaky </a>
 				<a href="/wagons" class={getNavClass('/wagons')}> Vagóny </a>
 				<a href="/stations" class={getNavClass('/stations')}> Stanice </a>
-								<a
-									href="/templates"
-									class={getNavClass('/templates')}
-								>
-									Šablony Tras
-								</a>
-								<a
-									href="/scanner"
-									class={getNavClass('/scanner')}
-								>
-									Skener
-								</a>
-								{#if isAdmin}
+				<a href="/templates" class={getNavClass('/templates')}> Šablony Tras </a>
+				<a href="/scanner" class={getNavClass('/scanner')}> Skener </a>
+				<a href="/trips/archive" class={getNavClass('/trips/archive')}> Archivované Spoje </a>
+
+				{#if isAdmin}
 					<a href="/users" class={getNavClass('/users')}> Správa Účtů </a>
 				{/if}
 			</div>
