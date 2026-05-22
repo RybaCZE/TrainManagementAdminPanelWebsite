@@ -10,7 +10,8 @@ export default defineConfig({
 		allowedHosts: ['svelte.ryba.dev'],
 		proxy: {
 			'/api': {
-				target: 'http://localhost:5082',
+				target: 'http://10.10.10.151:3000',
+				// target: 'http://localhost:5082',
 				changeOrigin: true
 			}
 		}
