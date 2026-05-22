@@ -8,6 +8,6 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-EXPOSE 5173
+EXPOSE 3001
 
-CMD ["npm", "run", "preview"]
+CMD ["node", "-e", "import('./build/index.js').then(m => m.default({host: '0.0.0.0', port: 3001}))"]
